@@ -1,119 +1,174 @@
-type EmergencyWithdrawn @entity(immutable: true) {
+# Main aggregated entities for dapp functionality (mutable - can be updated)
+type User @entity(immutable: false) {
+  id: ID! # user address
+  address: Bytes!
+  totalStaked: BigInt!
+  totalWithdrawn: BigInt!
+  totalRewardsClaimed: BigInt!
+  activeStakePositions: [StakePosition!]! @derivedFrom(field: "user")
+  stakeCount: BigInt!
+  firstStakeTimestamp: BigInt!
+  lastActivityTimestamp: BigInt!
+}
+
+type StakePosition @entity(immutable: false) {
+  id: ID! # user-address + stake-index
+  user: User!
+  amount: BigInt!
+  stakeTimestamp: BigInt!
+  unlockTimestamp: BigInt! # stakeTimestamp + minLockDuration
+  isActive: Boolean!
+  withdrawnAt: BigInt # null if not withdrawn
+  emergencyWithdrawn: Boolean!
+  rewardRate: BigInt! # rate at time of stake
+  # For pending rewards calculation
+  lastRewardCalculation: BigInt!
+  accumulatedRewards: BigInt!
+}
+
+type StakingContract @entity(immutable: false) {
+  id: ID! # contract address
+  address: Bytes!
+  stakingToken: Bytes!
+  # Current state
+  totalStaked: BigInt!
+  currentRewardRate: BigInt!
+  totalUsers: BigInt!
+  totalStakePositions: BigInt!
+  # Configuration
+  initialApr: BigInt!
+  minLockDuration: BigInt!
+  aprReductionPerThousand: BigInt!
+  emergencyWithdrawPenalty: BigInt!
+  # Contract state
+  isPaused: Boolean!
+  # Statistics
+  totalRewardsPaid: BigInt!
+  totalEmergencyWithdrawals: BigInt!
+  totalEmergencyPenalties: BigInt!
+  # Timestamps
+  initializationTimestamp: BigInt!
+  lastUpdateTimestamp: BigInt!
+}
+
+# Historical event entities (immutable) - keep for historical tracking
+type StakedEvent @entity(immutable: true) {
   id: Bytes!
-  user: Bytes! # address
-  amount: BigInt! # uint256
-  penalty: BigInt! # uint256
-  timestamp: BigInt! # uint256
-  newTotalStaked: BigInt! # uint256
+  user: Bytes!
+  amount: BigInt!
+  timestamp: BigInt!
+  newTotalStaked: BigInt!
+  currentRewardRate: BigInt!
   blockNumber: BigInt!
   blockTimestamp: BigInt!
   transactionHash: Bytes!
 }
 
-type OwnershipTransferred @entity(immutable: true) {
+type WithdrawnEvent @entity(immutable: true) {
   id: Bytes!
-  previousOwner: Bytes! # address
-  newOwner: Bytes! # address
+  user: Bytes!
+  amount: BigInt!
+  timestamp: BigInt!
+  newTotalStaked: BigInt!
+  currentRewardRate: BigInt!
+  rewardsAccrued: BigInt!
   blockNumber: BigInt!
   blockTimestamp: BigInt!
   transactionHash: Bytes!
 }
 
-type Paused @entity(immutable: true) {
+type EmergencyWithdrawnEvent @entity(immutable: true) {
   id: Bytes!
-  account: Bytes! # address
+  user: Bytes!
+  amount: BigInt!
+  penalty: BigInt!
+  timestamp: BigInt!
+  newTotalStaked: BigInt!
   blockNumber: BigInt!
   blockTimestamp: BigInt!
   transactionHash: Bytes!
 }
 
-type RewardRateUpdated @entity(immutable: true) {
+type RewardsClaimedEvent @entity(immutable: true) {
   id: Bytes!
-  oldRate: BigInt! # uint256
-  newRate: BigInt! # uint256
-  timestamp: BigInt! # uint256
-  totalStaked: BigInt! # uint256
+  user: Bytes!
+  amount: BigInt!
+  timestamp: BigInt!
+  newPendingRewards: BigInt!
+  totalStaked: BigInt!
   blockNumber: BigInt!
   blockTimestamp: BigInt!
   transactionHash: Bytes!
 }
 
-type RewardsClaimed @entity(immutable: true) {
+type RewardRateUpdatedEvent @entity(immutable: true) {
   id: Bytes!
-  user: Bytes! # address
-  amount: BigInt! # uint256
-  timestamp: BigInt! # uint256
-  newPendingRewards: BigInt! # uint256
-  totalStaked: BigInt! # uint256
+  oldRate: BigInt!
+  newRate: BigInt!
+  timestamp: BigInt!
+  totalStaked: BigInt!
   blockNumber: BigInt!
   blockTimestamp: BigInt!
   transactionHash: Bytes!
 }
 
-type Staked @entity(immutable: true) {
+type StakingInitializedEvent @entity(immutable: true) {
   id: Bytes!
-  user: Bytes! # address
-  amount: BigInt! # uint256
-  timestamp: BigInt! # uint256
-  newTotalStaked: BigInt! # uint256
-  currentRewardRate: BigInt! # uint256
+  stakingToken: Bytes!
+  initialRewardRate: BigInt!
+  timestamp: BigInt!
   blockNumber: BigInt!
   blockTimestamp: BigInt!
   transactionHash: Bytes!
 }
 
-type StakingInitialized @entity(immutable: true) {
+# Contract state change events
+type StakingPausedEvent @entity(immutable: true) {
   id: Bytes!
-  stakingToken: Bytes! # address
-  initialRewardRate: BigInt! # uint256
-  timestamp: BigInt! # uint256
+  timestamp: BigInt!
   blockNumber: BigInt!
   blockTimestamp: BigInt!
   transactionHash: Bytes!
 }
 
-type StakingPaused @entity(immutable: true) {
+type StakingUnpausedEvent @entity(immutable: true) {
   id: Bytes!
-  timestamp: BigInt! # uint256
+  timestamp: BigInt!
   blockNumber: BigInt!
   blockTimestamp: BigInt!
   transactionHash: Bytes!
 }
 
-type StakingUnpaused @entity(immutable: true) {
+type TokenRecoveredEvent @entity(immutable: true) {
   id: Bytes!
-  timestamp: BigInt! # uint256
+  token: Bytes!
+  amount: BigInt!
+  timestamp: BigInt!
   blockNumber: BigInt!
   blockTimestamp: BigInt!
   transactionHash: Bytes!
 }
 
-type TokenRecovered @entity(immutable: true) {
+type OwnershipTransferredEvent @entity(immutable: true) {
   id: Bytes!
-  token: Bytes! # address
-  amount: BigInt! # uint256
-  timestamp: BigInt! # uint256
+  previousOwner: Bytes!
+  newOwner: Bytes!
   blockNumber: BigInt!
   blockTimestamp: BigInt!
   transactionHash: Bytes!
 }
 
-type Unpaused @entity(immutable: true) {
+type PausedEvent @entity(immutable: true) {
   id: Bytes!
-  account: Bytes! # address
+  account: Bytes!
   blockNumber: BigInt!
   blockTimestamp: BigInt!
   transactionHash: Bytes!
 }
 
-type Withdrawn @entity(immutable: true) {
+type UnpausedEvent @entity(immutable: true) {
   id: Bytes!
-  user: Bytes! # address
-  amount: BigInt! # uint256
-  timestamp: BigInt! # uint256
-  newTotalStaked: BigInt! # uint256
-  currentRewardRate: BigInt! # uint256
-  rewardsAccrued: BigInt! # uint256
+  account: Bytes!
   blockNumber: BigInt!
   blockTimestamp: BigInt!
   transactionHash: Bytes!
