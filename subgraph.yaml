@@ -8,7 +8,7 @@ dataSources:
     name: Contract
     network: sepolia
     source:
-      address: "0x85A9437f8A3E9ba120ed8F013CAE44668B9e8cAE"
+      address: "0x3Ed7f2D4C1668C5641A53Ce52da0a63A82D4256E"
       abi: Contract
       startBlock: 9190376
     mapping:
